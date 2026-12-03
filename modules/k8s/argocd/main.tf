@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.0"
+    }
     helm = {
       source  = "hashicorp/helm"
       version = "~> 2.0"
@@ -14,6 +18,13 @@ provider "helm" {
     client_key             = base64decode(var.client_key)
     cluster_ca_certificate = base64decode(var.cluster_ca_certificate)
   }
+}
+
+provider "kubernetes" {
+  host                   = var.host
+  client_certificate     = base64decode(var.client_certificate)
+  client_key             = base64decode(var.client_key)
+  cluster_ca_certificate = base64decode(var.cluster_ca_certificate)
 }
 
 # Argo CD next to Flux, as a side-by-side comparison. The two must never
@@ -101,9 +112,9 @@ resource "helm_release" "argocd_apps" {
           repoURL        = var.git_url
           targetRevision = var.git_branch
           path           = var.git_path
-          # Top-level files only: <env>/ holds the child Applications
-          # (<env>/<app>.yaml) next to each app's own manifest folder
-          # (<env>/<app>/), which only that app's Application syncs.
+          # Top-level files only. With git_path = "bootstrap" those are the
+          # per-environment apps of apps (bootstrap/<env>.yaml), each of
+          # which syncs the top-level Applications of <env>/.
           directory = { recurse = false }
         }
         destination = {
@@ -120,4 +131,33 @@ resource "helm_release" "argocd_apps" {
       }
     }
   })]
+}
+
+# Remote clusters this Argo CD deploys to (hub and spoke). Argo CD picks up
+# any Secret in its namespace labelled secret-type=cluster; Applications
+# then target it with destination.name. The token comes from the spoke's
+# argocd-manager unit state, never from git.
+resource "kubernetes_secret_v1" "cluster" {
+  # Only the names are needed to plan for_each; the values stay sensitive.
+  for_each = nonsensitive(toset(keys(var.remote_clusters)))
+
+  metadata {
+    name      = "cluster-${each.key}"
+    namespace = helm_release.argocd.namespace
+    labels = {
+      "argocd.argoproj.io/secret-type" = "cluster"
+    }
+  }
+
+  data = {
+    name   = each.key
+    server = var.remote_clusters[each.key].server
+    config = jsonencode({
+      bearerToken = var.remote_clusters[each.key].bearer_token
+      tlsClientConfig = {
+        insecure = false
+        caData   = var.remote_clusters[each.key].ca_data
+      }
+    })
+  }
 }
