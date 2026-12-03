@@ -23,8 +23,9 @@ dependency "aks" {
   }
 }
 
-# Order-only: external-dns watches HTTPRoutes and Gateways, so the Gateway
-# API CRDs (installed by nginx-gateway-fabric) must exist when it starts.
+# Order-only (historical): the external-dns chart, now installed by Argo CD,
+# watches HTTPRoutes and Gateways, so the Gateway API CRDs
+# (installed by nginx-gateway-fabric) must exist when it starts.
 dependencies {
   paths = ["../04-nginx-gateway-fabric"]
 }
@@ -38,9 +39,6 @@ inputs = {
   client_certificate      = dependency.aks.outputs.client_certificate
   client_key              = dependency.aks.outputs.client_key
   cluster_ca_certificate  = dependency.aks.outputs.cluster_ca_certificate
-
-  domain_filters = ["mapko.dev"]
-  txt_owner_id   = "aks-dev-training"
 
   # cloudflare_api_token comes from TF_VAR_cloudflare_api_token
   # (GitHub secret in CI) or the root terraform.tfvars locally.
