@@ -47,13 +47,10 @@ resource "kubernetes_secret" "cloudflare_api_token" {
 }
 
 # The external-dns chart is installed by Argo CD now (mmirceta/argocd,
-# dev/external-dns.yaml), which adopted the running objects. This only
-# forgets the helm_release; destroy = false keeps the release installed.
-# Terraform still owns the namespace and the Cloudflare token Secret.
+# dev/external-dns.yaml), which adopted the running objects. In OpenTofu
+# (1.8 in CI) a removed block only forgets the helm_release from state, it
+# never uninstalls it. Terraform still owns the namespace and the
+# Cloudflare token Secret.
 removed {
   from = helm_release.external_dns
-
-  lifecycle {
-    destroy = false
-  }
 }
