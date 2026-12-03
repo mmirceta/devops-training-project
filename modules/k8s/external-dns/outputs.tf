@@ -1,3 +1,3 @@
 output "namespace" {
-  value = helm_release.external_dns.namespace
+  value = kubernetes_namespace.external_dns.metadata[0].name
 }

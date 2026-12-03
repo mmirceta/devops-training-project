@@ -46,35 +46,11 @@ resource "kubernetes_secret" "cloudflare_api_token" {
   }
 }
 
-# Watches HTTPRoutes: every spec.hostnames entry becomes a record pointing
-# at the address of the Gateway the route is attached to (status.addresses),
-# plus a TXT record marking it as owned by txt_owner_id.
-resource "helm_release" "external_dns" {
-  name       = "external-dns"
-  namespace  = kubernetes_namespace.external_dns.metadata[0].name
-  repository = "https://kubernetes-sigs.github.io/external-dns"
-  chart      = "external-dns"
-  version    = var.chart_version
-
-  values = [yamlencode({
-    provider = {
-      name = "cloudflare"
-    }
-
-    sources       = ["gateway-httproute"]
-    domainFilters = var.domain_filters
-    policy        = var.policy
-    registry      = "txt"
-    txtOwnerId    = var.txt_owner_id
-
-    env = [{
-      name = "CF_API_TOKEN"
-      valueFrom = {
-        secretKeyRef = {
-          name = kubernetes_secret.cloudflare_api_token.metadata[0].name
-          key  = "api-token"
-        }
-      }
-    }]
-  })]
+# The external-dns chart is installed by Argo CD now (mmirceta/argocd,
+# dev/external-dns.yaml), which adopted the running objects. In OpenTofu
+# (1.8 in CI) a removed block only forgets the helm_release from state, it
+# never uninstalls it. Terraform still owns the namespace and the
+# Cloudflare token Secret.
+removed {
+  from = helm_release.external_dns
 }
