@@ -46,6 +46,17 @@ variable "git_branch" {
 }
 
 variable "git_path" {
-  description = "Folder in the GitOps repo whose top-level Application manifests the root Application syncs, e.g. dev."
+  description = "Folder in the GitOps repo whose top-level Application manifests the root Application syncs, e.g. bootstrap."
   type        = string
+}
+
+variable "remote_clusters" {
+  description = "Clusters to register in Argo CD besides in-cluster, keyed by the name Applications use in destination.name. ca_data is the base64 CA, bearer_token a ServiceAccount token."
+  type = map(object({
+    server       = string
+    ca_data      = string
+    bearer_token = string
+  }))
+  default   = {}
+  sensitive = true
 }
