@@ -55,9 +55,11 @@ resource "helm_release" "argocd" {
       # The app registration and its role groups are made by hand with az
       # (the CI service principal has no Microsoft Graph permissions); only
       # their IDs come in here. Only groups assigned to the enterprise app
-      # can sign in (appRoleAssignmentRequired), and only those groups are
-      # put in the token's groups claim (groupMembershipClaims =
-      # ApplicationGroup), so the claim stays small.
+      # are put in the token's groups claim (groupMembershipClaims =
+      # ApplicationGroup), so the claim stays small. User assignment is NOT
+      # required on the enterprise app: with it, Entra blocks user consent
+      # and asks for admin approval. Any tenant user can sign in, but the RBAC
+      # below gives users outside the two groups no access.
       cm = {
         "oidc.config" = yamlencode({
           name     = "Entra ID"
