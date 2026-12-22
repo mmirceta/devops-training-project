@@ -50,11 +50,48 @@ resource "helm_release" "argocd" {
         # needs --grpc-web, because the HTTPRoute carries HTTP only.
         "server.insecure" = true
       }
+
+      # SSO with Entra ID through Argo CD's own OIDC client, so no Dex.
+      # The app registration and its role groups are made by hand with az
+      # (the CI service principal has no Microsoft Graph permissions); only
+      # their IDs come in here. Only groups assigned to the enterprise app
+      # can sign in (appRoleAssignmentRequired), and only those groups are
+      # put in the token's groups claim (groupMembershipClaims =
+      # ApplicationGroup), so the claim stays small.
+      cm = {
+        "oidc.config" = yamlencode({
+          name     = "Entra ID"
+          issuer   = "https://login.microsoftonline.com/${var.oidc_tenant_id}/v2.0"
+          clientID = var.oidc_client_id
+          # Argo CD replaces $<key> with that key of the argocd-secret Secret.
+          clientSecret    = "$oidc.azure.clientSecret"
+          requestedScopes = ["openid", "profile", "email"]
+          requestedIDTokenClaims = {
+            groups = { essential = true }
+          }
+        })
+      }
+
+      # Entra puts group object IDs, not names, in the groups claim.
+      # Signed-in users in neither group get no access at all.
+      rbac = {
+        "policy.default" = ""
+        "scopes"         = "[groups, email]"
+        "policy.csv" = join("\n", concat(
+          [for g in var.oidc_admin_group_ids : "g, ${g}, role:admin"],
+          [for g in var.oidc_readonly_group_ids : "g, ${g}, role:readonly"],
+        ))
+      }
+
+      secret = {
+        extra = {
+          "oidc.azure.clientSecret" = var.oidc_client_secret
+        }
+      }
     }
 
-    # No SSO (Dex) and no notifications for now: login is the built-in
-    # admin user, whose initial password is in the
-    # argocd-initial-admin-secret Secret.
+    # The built-in admin user stays as break-glass login next to SSO; its
+    # initial password is in the argocd-initial-admin-secret Secret.
     dex           = { enabled = false }
     notifications = { enabled = false }
 
