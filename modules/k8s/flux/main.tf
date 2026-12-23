@@ -40,35 +40,7 @@ resource "helm_release" "flux" {
   })]
 }
 
-# The flux-system GitRepository + Kustomization that point Flux at the
-# GitOps repo. Rendered through the flux2-sync chart instead of
-# kubernetes_manifest, which would need the Flux CRDs to exist at plan time.
-# Public repo over HTTPS, so no credentials Secret.
-resource "helm_release" "flux_sync" {
-  name       = "flux-system"
-  namespace  = helm_release.flux.namespace
-  repository = "https://fluxcd-community.github.io/helm-charts"
-  chart      = "flux2-sync"
-  version    = var.sync_chart_version
-
-  values = [yamlencode({
-    gitRepository = {
-      spec = {
-        url      = var.git_url
-        ref      = { branch = var.git_branch }
-        interval = "1m"
-      }
-    }
-
-    kustomization = {
-      spec = {
-        path     = var.git_path
-        interval = "10m"
-        # Objects removed from git are deleted from the cluster.
-        prune   = true
-        wait    = true
-        timeout = "5m"
-      }
-    }
-  })]
-}
+# The flux-system GitRepository + Kustomization (flux2-sync release) were
+# removed first, on their own: the controllers above must still run when
+# they are deleted, so kustomize-controller can finish its finalizer. The
+# controllers and CRDs go in the next change, then this unit.
