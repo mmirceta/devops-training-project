@@ -64,8 +64,6 @@ inputs = {
   # GitHub secret TF_VAR_argocd_oidc_client_secret; expires 2027-12-22.
   oidc_client_secret = get_env("TF_VAR_argocd_oidc_client_secret")
 
-  # Side by side with Flux (07-flux, mmirceta/fluxcd): Argo CD syncs only
-  # mmirceta/argocd, never apps Flux already manages.
   # bootstrap/ holds one app of apps per environment (dev-apps, prod-apps).
   git_url  = "https://github.com/mmirceta/argocd"
   git_path = "bootstrap"

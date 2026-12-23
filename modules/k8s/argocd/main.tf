@@ -27,9 +27,8 @@ provider "kubernetes" {
   cluster_ca_certificate = base64decode(var.cluster_ca_certificate)
 }
 
-# Argo CD next to Flux, as a side-by-side comparison. The two must never
-# manage the same objects: Flux owns nginx, apache and Headlamp
-# (mmirceta/fluxcd), Argo CD only what is in its own repo.
+# Argo CD: the only GitOps tool on the clusters (Flux, which ran next to it
+# as a comparison, was removed). It syncs mmirceta/argocd.
 resource "helm_release" "argocd" {
   name             = "argocd"
   namespace        = "argocd"
@@ -97,8 +96,7 @@ resource "helm_release" "argocd" {
     dex           = { enabled = false }
     notifications = { enabled = false }
 
-    # Small requests: the single applications node already runs Flux and
-    # Headlamp.
+    # Small requests: the single applications node is nearly full.
     controller = {
       resources = { requests = { cpu = "50m", memory = "256Mi" } }
     }
@@ -133,8 +131,8 @@ resource "helm_release" "argocd" {
 
 # Root Application pointing Argo CD at its GitOps repo. Rendered through
 # the argocd-apps chart instead of kubernetes_manifest, which would need
-# the Application CRD to exist at plan time (same reason Flux uses
-# flux2-sync). Public repo over HTTPS, so no repository credentials.
+# the Application CRD to exist at plan time. Public repo over HTTPS, so no
+# repository credentials.
 resource "helm_release" "argocd_apps" {
   name       = "argocd-apps"
   namespace  = helm_release.argocd.namespace
@@ -160,7 +158,7 @@ resource "helm_release" "argocd_apps" {
           server = "https://kubernetes.default.svc"
         }
         syncPolicy = {
-          # Like Flux's prune: objects removed from git are deleted from
+          # prune: objects removed from git are deleted from
           # the cluster, and manual changes are reverted.
           automated = {
             prune    = true
