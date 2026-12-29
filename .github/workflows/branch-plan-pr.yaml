@@ -34,6 +34,7 @@ jobs:
       ARM_USE_OIDC: true
       TF_VAR_vm_admin_password: ${{ secrets.TF_VAR_vm_admin_password }}
       TF_VAR_cloudflare_api_token: ${{ secrets.TF_VAR_cloudflare_api_token }}
+      TF_VAR_argocd_oidc_client_secret: ${{ secrets.TF_VAR_argocd_oidc_client_secret }}
 
     steps:
       - uses: actions/checkout@v4

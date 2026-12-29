@@ -60,3 +60,31 @@ variable "remote_clusters" {
   default   = {}
   sensitive = true
 }
+
+variable "oidc_tenant_id" {
+  description = "Entra ID tenant of the Argo CD SSO app registration."
+  type        = string
+}
+
+variable "oidc_client_id" {
+  description = "Application (client) ID of the Argo CD SSO app registration."
+  type        = string
+}
+
+variable "oidc_client_secret" {
+  description = "Client secret of the Argo CD SSO app registration. Set via TF_VAR_argocd_oidc_client_secret (GitHub secret); never in git."
+  type        = string
+  sensitive   = true
+}
+
+variable "oidc_admin_group_ids" {
+  description = "Object IDs of Entra groups that get role:admin in Argo CD."
+  type        = list(string)
+  default     = []
+}
+
+variable "oidc_readonly_group_ids" {
+  description = "Object IDs of Entra groups that get role:readonly in Argo CD."
+  type        = list(string)
+  default     = []
+}
