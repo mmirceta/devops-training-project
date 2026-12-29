@@ -26,13 +26,13 @@ inputs = {
     state = {
       name             = "snet-${local.env}"
       address_prefixes = ["10.10.1.0/24"]
-      service_endpoints = ["Microsoft.storage"]
+      service_endpoints = ["Microsoft.Storage"]
     },
 
     runner = {
       name             = "snet-${local.env}-runner"
       address_prefixes = ["10.10.2.0/24"]
-      service_endpoints = ["Microsoft.storage"]
+      service_endpoints = ["Microsoft.Storage"]
     },
 
     acr = {
