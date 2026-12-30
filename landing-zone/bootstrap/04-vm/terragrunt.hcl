@@ -28,7 +28,7 @@ inputs = {
   subnet_id = dependency.network.outputs.subnet_ids["runner"]
 
   size = "Standard_D2s_v3"
-  zone = "3"
+  zone = "1"
 
   admin_username       = "azureuser"
   admin_password       = get_env("TF_VAR_vm_admin_password")

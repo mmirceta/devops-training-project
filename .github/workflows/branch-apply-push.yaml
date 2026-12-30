@@ -13,6 +13,10 @@ on:
       - "modules/**"
       - ".github/workflows/branch-plan-pr.yaml"
       - ".github/workflows/branch-apply-push.yaml"
+  # Manual run of the full plan -> review -> apply for the chosen branch
+  # (dev -> dev, main -> prod), e.g. to rebuild the k8s layer on fresh clusters.
+  # Always plans the branch HEAD, unlike re-running an old run.
+  workflow_dispatch:
 
 permissions:
   contents: read
